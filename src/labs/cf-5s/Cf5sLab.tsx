@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, ShieldCheck, ShieldAlert, Terminal, Cookie, Globe, Cpu } from "lucide-react";
+import {
+  RefreshCw,
+  ShieldCheck,
+  ShieldAlert,
+  Terminal,
+  Cookie,
+  Globe,
+  Cpu,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,8 +20,24 @@ import {
   KeyValueTable,
 } from "../../components/ui/primitives";
 
+interface VerdictCheck {
+  id: string;
+  label: string;
+  pass: boolean;
+  detail: string;
+}
+
+interface EdgeVerdict {
+  level: "PASS" | "WARN";
+  passed: number;
+  total: number;
+  summary: string;
+  checks: VerdictCheck[];
+}
+
 interface EdgeSnapshot {
   ok: boolean;
+  verdict?: EdgeVerdict;
   request: {
     method: string;
     url: string;
@@ -90,6 +116,7 @@ export function Cf5sLab() {
   const cf = snapshot?.cf ?? {};
   const headers = snapshot?.headers ?? {};
   const cookies = snapshot?.shield.cookies ?? {};
+  const verdict = snapshot?.verdict;
 
   const filteredHeaders = useMemo(() => {
     const q = headerQuery.trim().toLowerCase();
@@ -141,17 +168,19 @@ export function Cf5sLab() {
             <div className="min-w-0-safe flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="info">LAB-01</Badge>
-                {snapshot?.shield.cf_clearance_present ? (
-                  <Badge variant="success">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    已通过 5s 盾（携带 cf_clearance）
-                  </Badge>
-                ) : (
-                  <Badge variant="warning">
-                    <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                    未检测到 cf_clearance
-                  </Badge>
-                )}
+                {verdict ? (
+                  verdict.level === "PASS" ? (
+                    <Badge variant="success">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      PASS ({verdict.passed}/{verdict.total})
+                    </Badge>
+                  ) : (
+                    <Badge variant="warning">
+                      <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                      WARN ({verdict.passed}/{verdict.total})
+                    </Badge>
+                  )
+                ) : null}
               </div>
               <h1 className="m-0 text-xl font-semibold tracking-tight text-slate-900">
                 Cloudflare 5s 盾与边缘指纹观测台
@@ -161,7 +190,7 @@ export function Cf5sLab() {
                 <code className="rounded bg-sky-50 px-1 py-0.5 font-mono text-sky-700">
                   request.cf
                 </code>{" "}
-                边缘指纹（TLS / HTTP/2 / 网络归属）。
+                边缘指纹，并给出 4 项实测一致性评判结论。
               </p>
             </div>
             <Button variant="secondary" onClick={loadSnapshot} disabled={loading}>
@@ -173,6 +202,73 @@ export function Cf5sLab() {
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
               采集失败：{error}（如果在本地 Vite 开发模式，需通过 Worker 运行或部署到 Cloudflare 后查看真实边缘字段）
+            </div>
+          )}
+
+          {/* Verdict Panel */}
+          {verdict && (
+            <div
+              className={`min-w-0-safe rounded-xl border p-4 ${
+                verdict.level === "PASS"
+                  ? "border-emerald-200 bg-emerald-50/55"
+                  : "border-amber-200 bg-amber-50/60"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0-safe flex items-center gap-2">
+                  {verdict.level === "PASS" ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  ) : (
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  )}
+                  <span
+                    className={`text-sm font-semibold ${
+                      verdict.level === "PASS" ? "text-emerald-900" : "text-amber-900"
+                    }`}
+                  >
+                    评判结论：{verdict.level}（{verdict.passed}/{verdict.total} 通过）
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  注：被 5s 盾拦截的请求会在边缘直接返回 HTTP 403（BLOCK）
+                </span>
+              </div>
+              <p className="mb-3 mt-1 text-xs text-slate-600">{verdict.summary}</p>
+              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                {verdict.checks.map((c) => (
+                  <div
+                    key={c.id}
+                    className="min-w-0-safe flex items-start gap-2.5 rounded-lg border border-slate-200/80 bg-white/95 px-3 py-2.5"
+                  >
+                    {c.pass ? (
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <XCircle
+                        className="mt-0.5 h-4 w-4 shrink-0 text-rose-500"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="min-w-0-safe flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-xs font-semibold text-slate-900">{c.label}</span>
+                        <span
+                          className={`font-mono text-[11px] font-semibold ${
+                            c.pass ? "text-emerald-700" : "text-rose-600"
+                          }`}
+                        >
+                          {c.pass ? "PASS" : "WARN"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 mb-0 break-anywhere text-[11px] leading-relaxed text-slate-500">
+                        {c.detail}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

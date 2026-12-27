@@ -9,8 +9,15 @@
 | **主靶场（有 5s 盾）** | `https://revlab2026.shop/` | 开启 Cloudflare Under Attack Mode，自动展示当前靶场 |
 | **靶场大厅** | `https://revlab2026.shop/labs` | 所有已上线与预留靶场入口 |
 | **受保护接口** | `https://revlab2026.shop/api/data` | 受 5s 盾保护，浏览器自动带 `cf_clearance`，`curl` 直连返回 `403` |
-| **边缘观测接口** | `https://revlab2026.shop/api/cf-5s/inspect` | 返回服务端可见的全部 Cookies、请求头与完整 `request.cf` |
-| **无盾对照地址** | `https://revlab-5s-demo.vmbmvbv.workers.dev/api/data` | 不经过自定义域名 WAF，便于讲课时对比 `curl` vs 浏览器指纹 |
+| **边缘观测接口** | `https://revlab2026.shop/api/cf-5s/inspect` | 返回服务端可见的全部 Cookies、请求头、完整 `request.cf` 及 4 项一致性 `verdict` 评判 |
+| **无盾对照地址** | `https://revlab-5s-demo.vmbmvbv.workers.dev/api/data` | 不经过自定义域名 WAF，便于讲课时对比 `curl` vs 浏览器指纹与 `WARN / PASS` 评判 |
+
+## 评判机制（Verdict）
+
+不虚构伪分数，接口与页面直接给出 **4 项实测核验 + 3 档明确结论**：
+- **PASS（4/4 通过）**：已携带 `cf_clearance` 且经由 `revlab2026.shop` 放行 + TLS 握手符合现代浏览器 + 具备 `sec-fetch-*` 与 `accept-language` + UA 与 Client Hints 一致。
+- **WARN（特征异常）**：逐项标红具体缺失或矛盾点（如走无盾域名、ClientHello 偏短、只伪造 UA 未补 `sec-ch-ua`）。
+- **BLOCK（边缘拦截）**：由 Cloudflare 5s 盾在边缘直接返回 `HTTP 403`，请求不会到达 Worker。
 
 ## 目录结构
 

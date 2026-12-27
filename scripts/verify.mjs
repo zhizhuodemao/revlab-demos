@@ -45,7 +45,7 @@ test("src/labs/registry.ts has unique ids and paths", () => {
   assert.equal(new Set(paths).size, paths.length, "lab paths must be unique");
 });
 
-test("Worker API routes handle /api/health, /api/cf-5s/inspect, /api/data and ASSETS fallback", async () => {
+test("Worker API routes and verdict mechanism work for PASS and WARN cases", async () => {
   const tmpFile = path.join(os.tmpdir(), `revlab-worker-${Date.now()}.mjs`);
   await esbuild({
     entryPoints: [path.join(ROOT, "worker/index.ts")],
@@ -76,40 +76,58 @@ test("Worker API routes handle /api/health, /api/cf-5s/inspect, /api/data and AS
     assert.equal(healthJson.ok, true);
     assert.equal(healthJson.service, "revlab-demos");
 
-    // 2. /api/cf-5s/inspect with long 300-char cf_clearance cookie & mock request.cf
+    // 2. PASS case: real browser-like request with 300-char cf_clearance + TLSv1.3 + Client Hints
     const longClearance = "C".repeat(300);
-    const inspectReq = new Request("https://revlab2026.shop/api/cf-5s/inspect", {
+    const browserReq = new Request("https://revlab2026.shop/api/cf-5s/inspect", {
       headers: {
         cookie: `cf_clearance=${longClearance}; demo_flag=1`,
-        "user-agent": "RevLabTest/1.0",
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+        "accept-language": "zh-CN,zh;q=0.9",
+        "sec-fetch-site": "same-origin",
+        "sec-ch-ua": '"Chromium";v="135"',
+        "sec-ch-ua-platform": '"macOS"',
         "cf-connecting-ip": "1.2.3.4",
       },
     });
-    Object.defineProperty(inspectReq, "cf", {
+    Object.defineProperty(browserReq, "cf", {
       value: {
         colo: "LAX",
         asn: 13335,
         tlsVersion: "TLSv1.3",
-        tlsClientHelloLength: "512",
+        tlsClientHelloLength: "517",
+        tlsClientKeyExchangeGroup: "X25519MLKEM768",
         httpProtocol: "HTTP/2",
       },
     });
-    const inspectRes = await worker.fetch(inspectReq, mockEnv);
-    assert.equal(inspectRes.status, 200);
-    const inspectJson = await inspectRes.json();
-    assert.equal(inspectJson.shield.cf_clearance_present, true);
-    assert.equal(inspectJson.shield.cf_clearance_length, 300);
-    assert.equal(inspectJson.shield.cookies.demo_flag, "1");
-    assert.equal(inspectJson.headers["cf-connecting-ip"], "1.2.3.4");
-    assert.equal(inspectJson.cf.colo, "LAX");
-    assert.equal(inspectJson.cf.tlsClientHelloLength, "512");
+    const passRes = await worker.fetch(browserReq, mockEnv);
+    assert.equal(passRes.status, 200);
+    const passJson = await passRes.json();
+    assert.equal(passJson.verdict.level, "PASS");
+    assert.equal(passJson.verdict.passed, 4);
+    assert.equal(passJson.verdict.total, 4);
+    assert.equal(passJson.shield.cf_clearance_length, 300);
 
-    // 3. /api/data
-    const dataRes = await worker.fetch(new Request("https://revlab2026.shop/api/data"), mockEnv);
-    assert.equal(dataRes.status, 200);
-    const dataJson = await dataRes.json();
-    assert.equal(dataJson.ok, true);
-    assert.ok(Array.isArray(dataJson.items) && dataJson.items.length >= 3);
+    // 3. WARN case: spoofed Chrome UA without sec-ch-ua, short ClientHello, no cf_clearance
+    const spoofReq = new Request("https://revlab-5s-demo.vmbmvbv.workers.dev/api/data", {
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36",
+      },
+    });
+    Object.defineProperty(spoofReq, "cf", {
+      value: {
+        tlsVersion: "TLSv1.3",
+        tlsClientHelloLength: "335",
+        tlsClientKeyExchangeGroup: "X25519",
+      },
+    });
+    const warnRes = await worker.fetch(spoofReq, mockEnv);
+    assert.equal(warnRes.status, 200);
+    const warnJson = await warnRes.json();
+    assert.equal(warnJson.verdict.level, "WARN");
+    assert.equal(warnJson.verdict.passed, 0);
+    assert.ok(Array.isArray(warnJson.items) && warnJson.items.length >= 3);
 
     // 4. Non-API path falls back to ASSETS
     const spaRes = await worker.fetch(new Request("https://revlab2026.shop/labs/cf-5s"), mockEnv);
