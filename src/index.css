@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --surface-canvas: #090d14;
-  --surface-card: #111827;
-  --surface-elevated: #0d1320;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --accent: #38bdf8;
-  --scrollbar-track: #0b101b;
-  --scrollbar-thumb: #334155;
+  color-scheme: light;
+  --surface-canvas: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #0284c7;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   accent-color: var(--accent);
 }
@@ -19,7 +19,13 @@ body {
   margin: 0;
   min-block-size: 100dvb;
   background-color: var(--surface-canvas);
-  color: #e2e8f0;
+  background-image:
+    radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 42%),
+    radial-gradient(at 0% 100%, rgba(37, 99, 235, 0.06) 0px, transparent 40%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  color: #0f172a;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -69,9 +75,10 @@ body {
 .tab-btn {
   position: relative;
   flex: none;
-  padding: 0.625rem 0.875rem;
+  padding: 0.65rem 0.9rem;
   font-size: 0.875rem;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #64748b;
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -79,16 +86,16 @@ body {
 }
 
 .tab-btn:hover {
-  color: #e2e8f0;
+  color: #0f172a;
 }
 
 .tab-btn[aria-selected="true"] {
-  color: #38bdf8;
+  color: #0284c7;
 }
 
 .tab-btn[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 2px solid #38bdf8;
+  border-block-end: 2px solid #0284c7;
 }

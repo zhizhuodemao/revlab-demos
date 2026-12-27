@@ -10,7 +10,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "min-w-0-safe rounded-xl border border-slate-800/90 bg-slate-900/75 shadow-sm",
+        "min-w-0-safe rounded-xl border border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur-xs",
         className
       )}
       {...props}
@@ -27,7 +27,7 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "min-w-0-safe flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-5 py-3.5",
+        "min-w-0-safe flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-3.5",
         className
       )}
     >
@@ -46,11 +46,11 @@ export function CardContent({
 type BadgeVariant = "default" | "success" | "warning" | "info" | "muted";
 
 const badgeStyles: Record<BadgeVariant, string> = {
-  default: "bg-slate-800 text-slate-200 border-slate-700",
-  success: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  warning: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  info: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  muted: "bg-slate-800/60 text-slate-400 border-slate-700/60",
+  default: "bg-slate-100 text-slate-700 border-slate-200",
+  success: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  warning: "bg-amber-50 text-amber-700 border-amber-200",
+  info: "bg-sky-50 text-sky-700 border-sky-200",
+  muted: "bg-slate-100/80 text-slate-500 border-slate-200/80",
 };
 
 export function Badge({
@@ -85,17 +85,17 @@ export function Button({
 }) {
   const styles = {
     primary:
-      "bg-sky-500 text-slate-950 hover:bg-sky-400 border border-sky-400/50 font-semibold",
+      "bg-sky-600 text-white hover:bg-sky-700 border border-sky-600 font-semibold shadow-xs",
     secondary:
-      "bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700 font-medium",
+      "bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950 border border-slate-200 font-medium shadow-xs",
     ghost:
-      "bg-transparent text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent",
+      "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950 border border-transparent font-medium",
   };
   return (
     <button
       type={type}
       className={cn(
-        "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs transition-colors disabled:opacity-50",
+        "inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         styles[variant],
         className
       )}
@@ -135,12 +135,12 @@ export function CopyButton({
         type="button"
         onClick={handleCopy}
         aria-label={ariaLabel}
-        className="inline-flex min-h-7 min-w-7 cursor-pointer items-center gap-1.5 rounded-md border border-slate-700/80 bg-slate-800/90 px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-700"
+        className="inline-flex min-h-7 min-w-7 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-700"
       >
         {status === "copied" ? (
-          <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+          <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
         ) : status === "failed" ? (
-          <AlertCircle className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+          <AlertCircle className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
         ) : (
           <Copy className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
         )}
@@ -163,14 +163,14 @@ export function CodeBlock({
   copyLabel?: string;
 }) {
   return (
-    <div className="min-w-0-safe relative overflow-hidden rounded-lg border border-slate-800 bg-[#070b12]">
-      <div className="flex items-center justify-end border-b border-slate-800/80 bg-slate-900/60 px-3 py-1.5">
+    <div className="min-w-0-safe relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50/90">
+      <div className="flex items-center justify-end border-b border-slate-200/80 bg-white/80 px-3 py-1.5">
         <CopyButton text={code} label={copyLabel} ariaLabel={copyLabel} />
       </div>
       <pre
         tabIndex={0}
         style={{ maxBlockSize: maxHeight }}
-        className="scroll-region m-0 p-4 font-mono text-xs leading-relaxed text-slate-200"
+        className="scroll-region m-0 p-4 font-mono text-xs leading-relaxed text-slate-800"
       >
         <code>{code}</code>
       </pre>
@@ -189,16 +189,16 @@ export function KeyValueTable({
     return <p className="py-4 text-center text-xs text-slate-500">{emptyText}</p>;
   }
   return (
-    <div className="min-w-0-safe divide-y divide-slate-800/80 overflow-hidden rounded-lg border border-slate-800/90 bg-[#070b12]">
+    <div className="min-w-0-safe divide-y divide-slate-200/80 overflow-hidden rounded-lg border border-slate-200 bg-white">
       {entries.map(([k, v]) => (
         <div
           key={k}
-          className="min-w-0-safe grid grid-cols-1 gap-1.5 px-3.5 py-2.5 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-start sm:gap-3"
+          className="min-w-0-safe grid grid-cols-1 gap-1.5 px-3.5 py-2.5 transition-colors hover:bg-slate-50/80 sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:items-start sm:gap-3"
         >
-          <span className="min-w-0-safe break-anywhere font-mono text-xs font-medium text-sky-300">
+          <span className="min-w-0-safe break-anywhere font-mono text-xs font-semibold text-sky-700">
             {k}
           </span>
-          <span className="min-w-0-safe break-anywhere font-mono text-xs text-slate-200">
+          <span className="min-w-0-safe break-anywhere font-mono text-xs text-slate-800">
             {v}
           </span>
           <div className="justify-self-start sm:justify-self-end">

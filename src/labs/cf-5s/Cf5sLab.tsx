@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
   CodeBlock,
   CopyButton,
   KeyValueTable,
@@ -154,12 +153,15 @@ export function Cf5sLab() {
                   </Badge>
                 )}
               </div>
-              <h1 className="m-0 text-xl font-semibold tracking-tight text-slate-50">
+              <h1 className="m-0 text-xl font-semibold tracking-tight text-slate-900">
                 Cloudflare 5s 盾与边缘指纹观测台
               </h1>
-              <p className="m-0 text-xs text-slate-400">
+              <p className="m-0 text-xs text-slate-500">
                 实时展示 Cloudflare Worker 收到的完整 Cookies、全部请求头与{" "}
-                <code className="text-sky-300">request.cf</code> 边缘指纹（TLS / HTTP/2 / 网络归属）。
+                <code className="rounded bg-sky-50 px-1 py-0.5 font-mono text-sky-700">
+                  request.cf
+                </code>{" "}
+                边缘指纹（TLS / HTTP/2 / 网络归属）。
               </p>
             </div>
             <Button variant="secondary" onClick={loadSnapshot} disabled={loading}>
@@ -169,61 +171,61 @@ export function Cf5sLab() {
           </div>
 
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
               采集失败：{error}（如果在本地 Vite 开发模式，需通过 Worker 运行或部署到 Cloudflare 后查看真实边缘字段）
             </div>
           )}
 
           {/* Stat Grid */}
           <div className="stat-grid">
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 cf_clearance
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-emerald-300">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-emerald-700">
                 {snapshot?.shield.cf_clearance_present
                   ? `Present (${snapshot.shield.cf_clearance_length} chars)`
                   : "None"}
               </span>
             </div>
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 Protocol &amp; TLS
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-100">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-900">
                 {str(cf.httpProtocol)} · {str(cf.tlsVersion)}
               </span>
             </div>
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 ClientHello / KEX
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-sky-300">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-sky-700">
                 {cf.tlsClientHelloLength ? `${cf.tlsClientHelloLength} B` : "-"} ·{" "}
                 {str(cf.tlsClientKeyExchangeGroup)}
               </span>
             </div>
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 Edge Colo / RTT
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-100">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-900">
                 {str(cf.colo)} · {cf.clientTcpRtt !== undefined ? `${cf.clientTcpRtt} ms` : "-"}
               </span>
             </div>
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 ASN / Network
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-100">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-900">
                 {cf.asn ? `AS${cf.asn}` : "-"} {cf.asOrganization ? `(${cf.asOrganization})` : ""}
               </span>
             </div>
-            <div className="min-w-0-safe rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-              <span className="block text-[11px] uppercase tracking-wider text-slate-500">
+            <div className="min-w-0-safe rounded-lg border border-slate-200/90 bg-slate-50/75 px-3.5 py-2.5">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 Location / IP
               </span>
-              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-100">
+              <span className="mt-1 block break-anywhere font-mono text-xs font-semibold text-slate-900">
                 {[cf.country, cf.city].filter(Boolean).join(" / ") || "-"} ·{" "}
                 {headers["cf-connecting-ip"] || "-"}
               </span>
@@ -287,7 +289,7 @@ export function Cf5sLab() {
           {activeTab === "shield" && (
             <div role="tabpanel" aria-labelledby="tab-shield" className="min-w-0-safe flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="m-0 text-xs text-slate-400">
+                <p className="m-0 text-xs text-slate-500">
                   所有服务端收到的 Cookie（自动折行，不会撑破布局）：
                 </p>
                 <Button variant="secondary" onClick={handleCheckDocCookie}>
@@ -310,7 +312,7 @@ export function Cf5sLab() {
                   value={headerQuery}
                   onChange={(e) => setHeaderQuery(e.target.value)}
                   placeholder="筛选请求头（如 cf-、sec-ch、user-agent）..."
-                  className="w-full max-w-sm rounded-lg border border-slate-700 bg-[#070b12] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                  className="w-full max-w-sm rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
                 />
                 <CopyButton
                   text={JSON.stringify(headers, null, 2)}
@@ -328,13 +330,13 @@ export function Cf5sLab() {
           {activeTab === "cf" && (
             <div role="tabpanel" aria-labelledby="tab-cf" className="min-w-0-safe flex flex-col gap-5">
               <div>
-                <h3 className="mb-2.5 mt-0 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="mb-2.5 mt-0 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   核心指纹速览（TLS / HTTP2 / 网络）
                 </h3>
                 <KeyValueTable entries={fingerprintEntries} emptyText="等待采集..." />
               </div>
               <div>
-                <h3 className="mb-2.5 mt-0 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="mb-2.5 mt-0 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   原始 request.cf 完整 JSON
                 </h3>
                 <CodeBlock code={JSON.stringify(cf, null, 2)} maxHeight="28rem" copyLabel="复制 request.cf" />
@@ -344,8 +346,8 @@ export function Cf5sLab() {
 
           {activeTab === "api" && (
             <div role="tabpanel" aria-labelledby="tab-api" className="min-w-0-safe flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0b101b] px-3.5 py-2.5">
-                <code className="min-w-0-safe break-anywhere font-mono text-xs text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <code className="min-w-0-safe break-anywhere font-mono text-xs text-slate-700">
                   {curlCmd}
                 </code>
                 <CopyButton text={curlCmd} label="复制 curl" ariaLabel="复制 curl 测试命令" />
@@ -354,7 +356,7 @@ export function Cf5sLab() {
                 <Button onClick={handleFetchProtectedApi} disabled={apiLoading}>
                   {apiLoading ? "请求中..." : "浏览器 Fetch /api/data"}
                 </Button>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   浏览器请求自动复用 cf_clearance；终端直接 curl 会收到 403 5s 盾拦截。
                 </span>
               </div>
