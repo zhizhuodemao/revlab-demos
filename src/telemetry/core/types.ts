@@ -59,6 +59,10 @@ export interface ProbeDefinition<T = unknown> {
   fidelityNote?: string;
   /** Original packet/tag/field metadata reference */
   sourceRef: string;
+  /** Original CF Wire tag number (when applicable) */
+  wireTag?: number;
+  /** Optional adapter mapping semantic probe output to exact wire slot layout */
+  formatWire?: (data: T) => Record<string, unknown>;
   /** Per-probe timeout guard in ms (default 4000) */
   timeoutMs?: number;
   /** Whether probe expects user interaction (can also run synthetic preview) */
@@ -81,6 +85,8 @@ export interface ProbeRunResult<T = unknown> {
   finishedAt: string;
   preview: string;
   data: T | null;
+  wireTag?: number;
+  wireData?: Record<string, unknown> | null;
   error?: string;
 }
 

@@ -5,7 +5,7 @@ import {
   runMultiWorkerPow,
   runWidgetIntegrityAudit,
   type InteractiveClickRecord,
-} from "../../telemetry/cf/probes/interaction-envelope";
+} from "../../telemetry/cf/probes";
 import { Badge, Button, Card, CardContent } from "../../components/ui/primitives";
 
 interface InteractiveCheckboxPanelProps {
@@ -124,15 +124,14 @@ export function InteractiveCheckboxPanel({
 
     const visualCheck = box.querySelector(".visual-check") as HTMLSpanElement;
 
-    // Install fn_2353 delayed .click() anti-automation trap
+    // Install exact fn_2353 delayed .click() anti-automation trap (Math.random() * 2000)
     let programmaticFlag = false;
     const origClick = HTMLElement.prototype.click;
     Object.defineProperty(checkbox, "click", {
       configurable: true,
       value() {
         programmaticFlag = true;
-        // Shortened demo delay (150~450ms) simulating CF's 0~2000ms delayed forward
-        const delay = 150 + Math.floor(Math.random() * 300);
+        const delay = Math.random() * 2000;
         window.setTimeout(() => {
           origClick.call(checkbox);
         }, delay);

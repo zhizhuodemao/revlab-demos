@@ -47,7 +47,7 @@ export const CF_CATEGORIES: CategoryMeta[] = [
     id: "runtime-matrices",
     label: "堆内存策略 · 186 API 矩阵 · 140 行为矩阵",
     shortLabel: "运行时矩阵",
-    description: "performance.memory 36 进制采样与 TrustedTypes、130 方法+56 Getter 描述符及微秒耗时、140 项 JS/HTML 行为与 WebAuthn（3 项）",
+    description: "performance.memory 29 进制采样与 TrustedTypes、130 方法+56 Getter 描述符及微秒耗时、140 项 JS/HTML 行为与 WebAuthn（3 项）",
   },
   {
     id: "interaction-envelope",

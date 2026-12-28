@@ -195,7 +195,7 @@ test("CF telemetry registry has 43 uniquely labeled cf probes and valid WASM ben
   });
   const tmpWasm = path.join(os.tmpdir(), `revlab-wasm-${Date.now()}.mjs`);
   await esbuild({
-    entryPoints: [path.join(ROOT, "src/telemetry/cf/probes/browser-timing.ts")],
+    entryPoints: [path.join(ROOT, "src/telemetry/cf/probes/16-wasm-simd-bench.ts")],
     bundle: true,
     format: "esm",
     platform: "neutral",
@@ -203,7 +203,11 @@ test("CF telemetry registry has 43 uniquely labeled cf probes and valid WASM ben
   });
 
   try {
-    const { CF_TELEMETRY_MODULE } = await import(pathToFileURL(tmpTelemetry).href);
+    const {
+      CF_TELEMETRY_MODULE,
+      CF_WIRE_ADAPTERS,
+      buildCfWireBundle,
+    } = await import(pathToFileURL(tmpTelemetry).href);
     assert.equal(CF_TELEMETRY_MODULE.vendor, "cf");
     assert.equal(CF_TELEMETRY_MODULE.categories.length, 9);
     assert.equal(CF_TELEMETRY_MODULE.probes.length, 43);
@@ -216,9 +220,50 @@ test("CF telemetry registry has 43 uniquely labeled cf probes and valid WASM ben
       assert.ok(catIds.has(p.category), `probe ${p.id} category ${p.category} must exist`);
       assert.ok(!ids.has(p.id), `duplicate probe id ${p.id}`);
       assert.ok(!codes.has(p.code), `duplicate probe code ${p.code}`);
+      assert.equal(typeof p.wireTag, "number", `probe ${p.id} must declare wireTag`);
+      assert.equal(typeof p.formatWire, "function", `probe ${p.id} must declare formatWire`);
+      const wireOut = p.formatWire({});
+      if (p.id === "cf:OUTER") {
+        assert.deepEqual(
+          Object.keys(wireOut),
+          CF_WIRE_ADAPTERS[p.id].expectedSlots,
+          `probe ${p.id} wire top-level frame keys must match captured outer-fo-2 schema`
+        );
+        assert.equal(wireOut.part1.__tag, 207);
+        assert.equal(wireOut.main.__tag, 226);
+        assert.equal(wireOut.meta.__tag, p.wireTag);
+      } else {
+        assert.equal(wireOut.__tag, p.wireTag, `probe ${p.id} formatWire must emit __tag=${p.wireTag}`);
+        const expectedKeys = [...CF_WIRE_ADAPTERS[p.id].expectedSlots, "__tag"];
+        assert.deepEqual(
+          Object.keys(wireOut),
+          expectedKeys,
+          `probe ${p.id} wire slot keys must match captured CF schema`
+        );
+      }
       ids.add(p.id);
       codes.add(p.code);
     }
+
+    // Verify exact inner-fo-2 tag ordering matches captured req-10-22694.json (#01..#39)
+    const expectedInnerFo2Tags = [
+      30, 184, 57, 50, 27, 228, 170, 139, 121, 141, 122, 179, 145, 15, 163, 199,
+      201, 180, 229, 110, 37, 135, 250, 105, 8, 224, 142, 226, 221, 152, 16, 53,
+      107, 248, 29, 185, 251, 115, 156,
+    ];
+    const emptyBundle = buildCfWireBundle(CF_TELEMETRY_MODULE.probes, {}, "verify-session");
+    assert.equal(emptyBundle.innerFo2.probes.length, 39);
+    assert.deepEqual(
+      emptyBundle.innerFo2.probes.map((p) => p.tag),
+      expectedInnerFo2Tags,
+      "innerFo2 wire tag sequence must match captured req-10-22694.json 1:1"
+    );
+    assert.equal(emptyBundle.innerFo3Extra?.tag, 138);
+    assert.deepEqual(
+      emptyBundle.dynamicNetworkExtra.map((p) => p.tag),
+      [188, 218]
+    );
+    assert.equal(emptyBundle.outerFo2?.tag, 14);
 
     const { buildEducationalBenchWasm } = await import(pathToFileURL(tmpWasm).href);
     const bytes = buildEducationalBenchWasm();

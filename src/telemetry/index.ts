@@ -3,7 +3,15 @@ import { CF_TELEMETRY_MODULE } from "./cf";
 
 export * from "./core/types";
 export * from "./core/runner";
-export { CF_TELEMETRY_MODULE } from "./cf";
+export {
+  CF_TELEMETRY_MODULE,
+  CF_INNER_FO2_ORDER,
+  CF_WIRE_ADAPTERS,
+  buildCfWireBundle,
+  type CfWireAdapter,
+  type CfWireBundle,
+  type CfWireProbeEntry,
+} from "./cf";
 
 /**
  * Multi-vendor telemetry registry.

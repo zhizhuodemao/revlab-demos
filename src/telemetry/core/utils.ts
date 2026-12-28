@@ -120,6 +120,135 @@ export function withTimeout<T>(
   });
 }
 
+/** Shared multiplexed eval-Worker matching CF inner-req06 env[91]._ae9fb7... (fn_6634). */
+const SHARED_EVAL_WORKER_BOOTSTRAP = `
+var __tp = null;
+if (self.trustedTypes && typeof self.trustedTypes.createPolicy === "function") {
+  try {
+    __tp = self.trustedTypes.createPolicy("revlab-cf-eval", {
+      createScript: function (s) { return s; }
+    });
+  } catch (_e) {}
+}
+self.onmessage = function (ev) {
+  if (!ev.isTrusted || ev.origin !== "" || ev.source !== null) return;
+  var msg = ev.data;
+  if (!msg || typeof msg.id !== "number" || typeof msg.code !== "string") return;
+  var id = msg.id;
+  var responded = false;
+  var reply = function (data) {
+    if (responded) return;
+    responded = true;
+    self.postMessage({ __id: id, ok: true, data: data });
+  };
+  try {
+    var src = __tp ? __tp.createScript(msg.code) : msg.code;
+    var fn = new Function("reply", "payload", src);
+    var maybePromise = fn(reply, msg.payload);
+    if (maybePromise && typeof maybePromise.catch === "function") {
+      maybePromise.catch(function (err) {
+        if (responded) return;
+        responded = true;
+        self.postMessage({ __id: id, ok: false, error: String(err) });
+      });
+    }
+  } catch (err) {
+    if (!responded) {
+      responded = true;
+      self.postMessage({ __id: id, ok: false, error: String(err) });
+    }
+  }
+};
+`;
+
+let sharedEvalWorker: Worker | null = null;
+let sharedEvalWorkerUrl: string | null = null;
+let sharedEvalReqSeq = 1;
+const sharedEvalPending = new Map<
+  number,
+  { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: number }
+>();
+
+function getOrCreateSharedEvalWorker(): Worker {
+  if (sharedEvalWorker) return sharedEvalWorker;
+  if (typeof Worker === "undefined") {
+    throw new Error("worker_unavailable");
+  }
+  const blob = new Blob([SHARED_EVAL_WORKER_BOOTSTRAP], {
+    type: "application/javascript",
+  });
+  sharedEvalWorkerUrl = URL.createObjectURL(blob);
+  const worker = new Worker(sharedEvalWorkerUrl);
+  worker.onmessage = (
+    ev: MessageEvent<{ __id?: number; ok?: boolean; data?: unknown; error?: string }>
+  ) => {
+    const id = ev.data?.__id;
+    if (typeof id !== "number") return;
+    const entry = sharedEvalPending.get(id);
+    if (!entry) return;
+    sharedEvalPending.delete(id);
+    window.clearTimeout(entry.timer);
+    if (ev.data.ok) entry.resolve(ev.data.data);
+    else entry.reject(new Error(ev.data.error || "shared_worker_error"));
+  };
+  worker.onerror = (ev) => {
+    const err = new Error(ev.message || "shared_worker_fatal");
+    for (const [id, entry] of sharedEvalPending.entries()) {
+      sharedEvalPending.delete(id);
+      window.clearTimeout(entry.timer);
+      entry.reject(err);
+    }
+    try {
+      worker.terminate();
+    } catch {
+      // ignore
+    }
+    if (sharedEvalWorkerUrl) {
+      URL.revokeObjectURL(sharedEvalWorkerUrl);
+      sharedEvalWorkerUrl = null;
+    }
+    sharedEvalWorker = null;
+  };
+  sharedEvalWorker = worker;
+  return worker;
+}
+
+/** Run a script inside the shared multiplexed eval-Worker (used by #02/#04/#05/#32/M#05). */
+export function runInSharedEvalWorker<T = unknown>(
+  codeBody: string,
+  payload?: unknown,
+  timeoutMs = 5000
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let worker: Worker;
+    try {
+      worker = getOrCreateSharedEvalWorker();
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error(String(err)));
+      return;
+    }
+    const id = sharedEvalReqSeq++;
+    const timer = window.setTimeout(() => {
+      if (sharedEvalPending.has(id)) {
+        sharedEvalPending.delete(id);
+        reject(new Error("worker_timeout"));
+      }
+    }, timeoutMs);
+    sharedEvalPending.set(id, {
+      resolve: resolve as (v: unknown) => void,
+      reject,
+      timer,
+    });
+    try {
+      worker.postMessage({ id, code: codeBody, payload: payload ?? null });
+    } catch (err) {
+      sharedEvalPending.delete(id);
+      window.clearTimeout(timer);
+      reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  });
+}
+
 /** Run an isolated inline script in an ephemeral Web Worker with automatic cleanup. */
 export function runInWorker<T = unknown>(
   scriptBody: string,

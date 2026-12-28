@@ -34,6 +34,7 @@ export async function runProbe(
     const preview = probe.formatPreview
       ? probe.formatPreview(data)
       : defaultPreview(data);
+    const wireData = probe.formatWire ? probe.formatWire(data) : null;
 
     return {
       probeId: probe.id,
@@ -47,6 +48,8 @@ export async function runProbe(
       finishedAt: new Date().toISOString(),
       preview,
       data,
+      ...(probe.wireTag !== undefined ? { wireTag: probe.wireTag } : {}),
+      ...(wireData !== null ? { wireData } : {}),
     };
   } catch (err) {
     const durationMs = Math.round((performance.now() - t0) * 100) / 100;
@@ -64,24 +67,59 @@ export async function runProbe(
       finishedAt: new Date().toISOString(),
       preview: isTimeout ? `超时 (${timeoutMs} ms)` : `异常: ${msg.slice(0, 60)}`,
       data: null,
+      ...(probe.wireTag !== undefined ? { wireTag: probe.wireTag } : {}),
+      wireData: null,
       error: msg,
     };
   }
 }
 
+/**
+ * Exact CF 3-track probe scheduler (01-dispatch-and-envelope.md):
+ *  - async-pool: kicked off concurrently into env[98]-style promise pool
+ *  - async-serial: chained sequentially in declaration order
+ *  - sync / noop / interactive: executed on the main pass
+ * Returned array preserves the exact input probes[] ordering.
+ */
 export async function runProbes(
   probes: ProbeDefinition[],
   ctx: ProbeExecutionContext,
   onProbeStart?: (probe: ProbeDefinition) => void,
   onProbeFinish?: (result: ProbeRunResult) => void
 ): Promise<ProbeRunResult[]> {
-  const results: ProbeRunResult[] = [];
-  for (const probe of probes) {
-    if (ctx.signal?.aborted) break;
+  const orderedResults = new Array<ProbeRunResult>(probes.length);
+  const poolTasks: Array<Promise<void>> = [];
+  const serialQueue: Array<{ idx: number; probe: ProbeDefinition }> = [];
+
+  const execAt = async (idx: number, probe: ProbeDefinition) => {
+    if (ctx.signal?.aborted) return;
     onProbeStart?.(probe);
     const res = await runProbe(probe, ctx);
-    results.push(res);
+    orderedResults[idx] = res;
     onProbeFinish?.(res);
+  };
+
+  for (let i = 0; i < probes.length; i++) {
+    if (ctx.signal?.aborted) break;
+    const probe = probes[i];
+    if (probe.mode === "async-pool") {
+      poolTasks.push(execAt(i, probe));
+    } else if (probe.mode === "async-serial") {
+      serialQueue.push({ idx: i, probe });
+    } else {
+      // sync / noop / interactive
+      await execAt(i, probe);
+    }
   }
-  return results;
+
+  // Run async-serial chain concurrently alongside the already-in-flight async-pool
+  const serialChain = (async () => {
+    for (const item of serialQueue) {
+      if (ctx.signal?.aborted) break;
+      await execAt(item.idx, item.probe);
+    }
+  })();
+
+  await Promise.all([serialChain, ...poolTasks]);
+  return orderedResults.filter(Boolean);
 }

@@ -1,26 +1,11 @@
 import type { ProbeDefinition, VendorTelemetryModule } from "../core/types";
 import { CF_CATEGORIES } from "./categories";
-import { CF_DEVICE_LOCALE_PROBES } from "./probes/device-locale";
-import { CF_BROWSER_TIMING_PROBES } from "./probes/browser-timing";
-import { CF_NETWORK_TOKEN_PROBES } from "./probes/network-tokens";
-import { CF_ENGINE_ANTITAMPER_PROBES } from "./probes/engine-antitamper";
-import { CF_STYLE_AUDIO_FONT_PROBES } from "./probes/style-audio-fonts";
-import { CF_DOM_LAYOUT_PROBES } from "./probes/dom-layout";
-import { CF_GRAPHICS_MEDIA_PROBES } from "./probes/graphics-media";
-import { CF_RUNTIME_MATRIX_PROBES } from "./probes/runtime-matrices";
-import { CF_INTERACTION_ENVELOPE_PROBES } from "./probes/interaction-envelope";
+import { CF_RAW_PROBES } from "./probes";
+import { attachCfWireAdapters } from "./wire";
 
-export const CF_ALL_PROBES: ProbeDefinition[] = [
-  ...CF_DEVICE_LOCALE_PROBES,
-  ...CF_BROWSER_TIMING_PROBES,
-  ...CF_NETWORK_TOKEN_PROBES,
-  ...CF_ENGINE_ANTITAMPER_PROBES,
-  ...CF_STYLE_AUDIO_FONT_PROBES,
-  ...CF_DOM_LAYOUT_PROBES,
-  ...CF_GRAPHICS_MEDIA_PROBES,
-  ...CF_RUNTIME_MATRIX_PROBES,
-  ...CF_INTERACTION_ENVELOPE_PROBES,
-];
+export * from "./wire";
+
+export const CF_ALL_PROBES: ProbeDefinition[] = attachCfWireAdapters(CF_RAW_PROBES);
 
 export const CF_TELEMETRY_MODULE: VendorTelemetryModule = {
   vendor: "cf",

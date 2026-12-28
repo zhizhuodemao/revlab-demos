@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   TELEMETRY_VENDORS,
+  buildCfWireBundle,
   getVendorModule,
   runProbe,
   runProbes,
@@ -21,7 +22,11 @@ import {
   type ProbeRunResult,
   type VendorTag,
 } from "../../telemetry";
-import type { InteractiveClickRecord } from "../../telemetry/cf/probes/interaction-envelope";
+import {
+  ensureOuterHostMonitors,
+  getOuterCapturedSelectors,
+  type InteractiveClickRecord,
+} from "../../telemetry/cf/probes";
 import { Badge, Button, Card, CardContent } from "../../components/ui/primitives";
 import { ProbeCard } from "./ProbeCard";
 import { InteractiveCheckboxPanel } from "./InteractiveCheckboxPanel";
@@ -91,18 +96,17 @@ export function CfTelemetryLab() {
     [vendorModule]
   );
 
+  useEffect(() => {
+    ensureOuterHostMonitors(sessionId);
+  }, [sessionId]);
+
   const buildContext = useCallback(
     (overrideInteractive?: InteractiveClickRecord | null): ProbeExecutionContext => ({
       apiBase: "/api/cf-telemetry",
       sessionId,
       interactivePayload: overrideInteractive ?? interactiveRecord ?? undefined,
       outerCounters: { ...countersRef.current },
-      outerSelectors: [
-        "main",
-        "details.probe-details",
-        'div[role="tablist"]',
-        'input[type="checkbox"]',
-      ],
+      outerSelectors: getOuterCapturedSelectors(),
     }),
     [sessionId, interactiveRecord]
   );
@@ -222,6 +226,31 @@ export function CfTelemetryLab() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportWireJson = () => {
+    const bundle = buildCfWireBundle(vendorModule.probes, results, sessionId);
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `revlab-${vendorModule.vendor}-wire-${sessionId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Expose live Wire bundle getter for local same-browser parity verification
+  useEffect(() => {
+    const win = window as Window & {
+      __revlabGetCfWireBundle?: () => ReturnType<typeof buildCfWireBundle>;
+    };
+    win.__revlabGetCfWireBundle = () =>
+      buildCfWireBundle(vendorModule.probes, results, sessionId);
+    return () => {
+      delete win.__revlabGetCfWireBundle;
+    };
+  }, [vendorModule.probes, results, sessionId]);
+
   const activeCategoryMeta =
     activeCategory === "all" ? null : categoryMap.get(activeCategory) ?? null;
 
@@ -292,6 +321,14 @@ export function CfTelemetryLab() {
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 导出 JSON
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={stats.done === 0}
+                onClick={handleExportWireJson}
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                导出 CF Wire JSON
               </Button>
             </div>
           </div>

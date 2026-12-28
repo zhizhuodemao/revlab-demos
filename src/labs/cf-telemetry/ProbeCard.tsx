@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Play, Loader2, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import type {
   CategoryMeta,
@@ -31,8 +32,10 @@ export function ProbeCard({
   running,
   onRun,
 }: ProbeCardProps) {
+  const [viewMode, setViewMode] = useState<"semantic" | "wire">("semantic");
   const fidelity = FIDELITY_META[probe.fidelity];
   const status = running ? "running" : result?.status ?? "idle";
+  const hasWire = Boolean(result?.wireData);
 
   return (
     <details className="probe-details min-w-0-safe overflow-hidden rounded-xl border border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -133,11 +136,50 @@ export function ProbeCard({
                   {result.error}
                 </div>
               ) : (
-                <CodeBlock
-                  code={JSON.stringify(result.data, null, 2)}
-                  maxHeight="22rem"
-                  copyLabel={`复制 ${probe.code} JSON`}
-                />
+                <div className="flex flex-col gap-2">
+                  {hasWire && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setViewMode("semantic")}
+                          className={`cursor-pointer rounded-md px-2.5 py-1 font-medium transition-colors ${
+                            viewMode === "semantic"
+                              ? "bg-slate-900 text-white"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          可读视图
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setViewMode("wire")}
+                          className={`cursor-pointer rounded-md px-2.5 py-1 font-mono font-medium transition-colors ${
+                            viewMode === "wire"
+                              ? "bg-sky-600 text-white"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          CF Wire (tag={result.wireTag ?? probe.wireTag})
+                        </button>
+                      </div>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {viewMode === "wire"
+                          ? "与抓包 req-10/11/12 同构数字槽位"
+                          : "教学可读语义视图"}
+                      </span>
+                    </div>
+                  )}
+                  <CodeBlock
+                    code={JSON.stringify(
+                      viewMode === "wire" && hasWire ? result.wireData : result.data,
+                      null,
+                      2
+                    )}
+                    maxHeight="22rem"
+                    copyLabel={`复制 ${probe.code} ${viewMode === "wire" ? "Wire" : "JSON"}`}
+                  />
+                </div>
               )}
             </div>
           ) : (
