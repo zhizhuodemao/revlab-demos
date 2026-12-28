@@ -99,3 +99,47 @@ body {
   inset: auto 0 0;
   border-block-end: 2px solid #0284c7;
 }
+
+/* Modern Web Guidance: native <details> accordion marker & progressive-enhancement slide */
+.probe-summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.probe-summary::-webkit-details-marker {
+  display: none;
+}
+
+.probe-chevron {
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-inline-end: 1.75px solid currentColor;
+  border-block-end: 1.75px solid currentColor;
+  transform: rotate(-45deg);
+  margin-inline-end: 0.15rem;
+}
+
+.probe-details[open] > .probe-summary .probe-chevron {
+  transform: rotate(45deg);
+}
+
+.probe-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.probe-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .probe-chevron {
+    transition: transform 0.18s ease;
+  }
+
+  .probe-details::details-content {
+    transition: block-size 0.22s ease, content-visibility 0.22s ease allow-discrete;
+  }
+}

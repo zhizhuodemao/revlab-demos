@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, FlaskConical, LayoutGrid, Shield } from "lucide-react";
+import { ArrowRight, Fingerprint, FlaskConical, LayoutGrid, Shield } from "lucide-react";
 import { LABS, type LabDefinition } from "./labs/registry";
 import { Badge, Button, Card, CardContent } from "./components/ui/primitives";
 
@@ -56,6 +56,13 @@ export function App() {
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
               01 · 5s 盾
+            </Button>
+            <Button
+              variant={!isLobby && activeLab.id === "cf-telemetry" ? "primary" : "ghost"}
+              onClick={() => navigate("/labs/cf-telemetry")}
+            >
+              <Fingerprint className="h-3.5 w-3.5" aria-hidden="true" />
+              02 · CF 采集
             </Button>
             <Button
               variant={isLobby ? "primary" : "ghost"}

@@ -1,4 +1,5 @@
 import { handleCf5sApi } from "./routes/cf-5s";
+import { handleCfTelemetryApi } from "./routes/cf-telemetry";
 
 export interface Env {
   ASSETS: Fetcher;
@@ -11,6 +12,10 @@ export default {
     // 1. Modular API routes (add future lab API handlers here)
     if (url.pathname === "/api/data" || url.pathname.startsWith("/api/cf-5s")) {
       return handleCf5sApi(request);
+    }
+
+    if (url.pathname.startsWith("/api/cf-telemetry")) {
+      return handleCfTelemetryApi(request);
     }
 
     if (url.pathname === "/api/health") {

@@ -133,7 +133,103 @@ test("Worker API routes and verdict mechanism work for PASS and WARN cases", asy
     const spaRes = await worker.fetch(new Request("https://revlab2026.shop/labs/cf-5s"), mockEnv);
     assert.equal(spaRes.status, 200);
     assert.equal(assetsCalled, true);
+
+    // 5. /api/cf-telemetry/* endpoints (LAB-02)
+    const corsRes = await worker.fetch(
+      new Request("https://revlab2026.shop/api/cf-telemetry/cors-token?sid=test1"),
+      mockEnv
+    );
+    assert.equal(corsRes.status, 204);
+    assert.ok(corsRes.headers.get("x-revlab-token"));
+    assert.match(corsRes.headers.get("access-control-expose-headers") || "", /x-revlab-token/);
+
+    const patRes = await worker.fetch(
+      new Request("https://revlab2026.shop/api/cf-telemetry/pat?sid=test1"),
+      mockEnv
+    );
+    assert.equal(patRes.status, 401);
+    assert.match(patRes.headers.get("www-authenticate") || "", /PrivateToken/);
+    assert.ok(patRes.headers.get("x-revlab-request-receipt"));
+
+    const diRes = await worker.fetch(
+      new Request("https://revlab2026.shop/api/cf-telemetry/di?sid=test1"),
+      mockEnv
+    );
+    assert.equal(diRes.status, 200);
+    assert.equal(diRes.headers.get("content-type"), "image/png");
+    assert.equal(diRes.headers.get("timing-allow-origin"), "*");
+    assert.match(diRes.headers.get("server-timing") || "", /revlab_di;dur=1;desc="/);
+    const pngBuf = new Uint8Array(await diRes.arrayBuffer());
+    assert.deepEqual(Array.from(pngBuf.slice(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10]);
+    const dv = new DataView(pngBuf.buffer, pngBuf.byteOffset, pngBuf.byteLength);
+    assert.equal(dv.getUint32(16, false), 47, "PNG width must be 47");
+    assert.equal(dv.getUint32(20, false), 97, "PNG height must be 97");
+
+    const caRes = await worker.fetch(
+      new Request("https://revlab2026.shop/api/cf-telemetry/ca-probe?ep=ca2&sid=test1"),
+      mockEnv
+    );
+    assert.equal(caRes.status, 200);
+    const caJson = await caRes.json();
+    assert.equal(caJson.ok, true);
+    assert.equal(caJson.endpoint, "ca2");
+
+    const wsRes = await worker.fetch(
+      new Request("https://revlab2026.shop/api/cf-telemetry/ws"),
+      mockEnv
+    );
+    assert.equal(wsRes.status, 426);
   } finally {
     fs.rmSync(tmpFile, { force: true });
+  }
+});
+
+test("CF telemetry registry has 43 uniquely labeled cf probes and valid WASM benchmark binary", async () => {
+  const tmpTelemetry = path.join(os.tmpdir(), `revlab-telemetry-${Date.now()}.mjs`);
+  await esbuild({
+    entryPoints: [path.join(ROOT, "src/telemetry/cf/index.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    outfile: tmpTelemetry,
+  });
+  const tmpWasm = path.join(os.tmpdir(), `revlab-wasm-${Date.now()}.mjs`);
+  await esbuild({
+    entryPoints: [path.join(ROOT, "src/telemetry/cf/probes/browser-timing.ts")],
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    outfile: tmpWasm,
+  });
+
+  try {
+    const { CF_TELEMETRY_MODULE } = await import(pathToFileURL(tmpTelemetry).href);
+    assert.equal(CF_TELEMETRY_MODULE.vendor, "cf");
+    assert.equal(CF_TELEMETRY_MODULE.categories.length, 9);
+    assert.equal(CF_TELEMETRY_MODULE.probes.length, 43);
+
+    const catIds = new Set(CF_TELEMETRY_MODULE.categories.map((c) => c.id));
+    const ids = new Set();
+    const codes = new Set();
+    for (const p of CF_TELEMETRY_MODULE.probes) {
+      assert.equal(p.vendor, "cf", `probe ${p.id} must be tagged cf`);
+      assert.ok(catIds.has(p.category), `probe ${p.id} category ${p.category} must exist`);
+      assert.ok(!ids.has(p.id), `duplicate probe id ${p.id}`);
+      assert.ok(!codes.has(p.code), `duplicate probe code ${p.code}`);
+      ids.add(p.id);
+      codes.add(p.code);
+    }
+
+    const { buildEducationalBenchWasm } = await import(pathToFileURL(tmpWasm).href);
+    const bytes = buildEducationalBenchWasm();
+    assert.equal(WebAssembly.validate(bytes), true, "educational WASM binary must validate");
+    const { instance } = await WebAssembly.instantiate(bytes);
+    for (const k of ["k0", "k1", "k2", "k3"]) {
+      assert.equal(typeof instance.exports[k], "function", `WASM must export ${k}`);
+      assert.equal(typeof instance.exports[k](100), "number");
+    }
+  } finally {
+    fs.rmSync(tmpTelemetry, { force: true });
+    fs.rmSync(tmpWasm, { force: true });
   }
 });
